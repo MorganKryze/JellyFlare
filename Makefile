@@ -1,7 +1,8 @@
 .PHONY: build deploy update up down restart logs setup clean bump \
         _jsinjector _filetransform _meta
 
-PLUGIN_DLL := Jellyfin.Plugin.JellyFlare/bin/Release/net9.0/Jellyfin.Plugin.JellyFlare.dll
+# Dev loop targets Jellyfin 12.4 (docker/compose.yml). 10.11 checks: docker/compose.v10.yml.
+PLUGIN_DLL := Jellyfin.Plugin.JellyFlare/bin/Release/net10.0/Jellyfin.Plugin.JellyFlare.dll
 PLUGIN_DIR := docker/config/data/plugins/JellyFlare
 COMPOSE    := docker compose -f docker/compose.yml
 CSPROJ     := Jellyfin.Plugin.JellyFlare/JellyFlare.csproj
@@ -49,7 +50,7 @@ setup: _jsinjector _filetransform _meta
 _jsinjector:
 	@echo "→ [1/3] Downloading JS Injector..."
 	@mkdir -p docker/config/data/plugins/JavaScriptInjector
-	@URL=$$(curl -s https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/10.11/manifest.json \
+	@URL=$$(curl -s https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/12/manifest.json \
 		| python3 -c "import json,sys; d=json.load(sys.stdin); \
 		  print(next(p['versions'][0]['sourceUrl'] for p in d if 'JavaScript' in p.get('name','')))") \
 	&& curl -sL -o /tmp/jsinjector.zip "$$URL" \
@@ -62,7 +63,7 @@ _filetransform:
 	@URL=$$(curl -s https://www.iamparadox.dev/jellyfin/plugins/manifest.json \
 		| python3 -c "import json,sys; d=json.load(sys.stdin); \
 		  ft=next(p for p in d if 'Transformation' in p.get('name','')); \
-		  print(next(v['sourceUrl'] for v in ft['versions'] if v.get('targetAbi')=='10.11.6.0'))") \
+		  print(next(v['sourceUrl'] for v in ft['versions'] if v.get('targetAbi')=='12.4.0.0'))") \
 	&& curl -sL -o /tmp/filetransform.zip "$$URL" \
 	&& unzip -qo /tmp/filetransform.zip -d "docker/config/data/plugins/File Transformation" \
 	&& rm /tmp/filetransform.zip
