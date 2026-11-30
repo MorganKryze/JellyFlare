@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/MorganKryze/jellyflare/main/assets/icon.png",
     "versions": [
       {
+        "version": "1.18.0.0",
+        "checksum": "AC8060C6A26CF4ECF80B06D1C2890FBC",
+        "changelog": "- Native Jellyfin 12.x build: .NET 10, built against Jellyfin 12.0 packages, targetAbi 12.0.0.0.\r\n- The Jellyfin 10.11 build is still published under the same version number. Each server installs the build that matches it, nothing to choose.\r\n\r\n**Upgrading from 10.11 to 12.x:** use the JS Injector 12 manifest (`https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/12/manifest.json`). File Transformation is optional on 12.x. Its 12.x build (3.0.3+) works, but a leftover 10.11 build stops the banner from injecting, so update or remove it.\r",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/MorganKryze/JellyFlare/releases/download/v1.18.0/Jellyfin.Plugin.JellyFlare-jf12.zip",
+        "timestamp": "2026-11-30T21:17:37"
+      },
+      {
+        "version": "1.18.0.0",
+        "checksum": "966519663D1870A47D48364695D6016B",
+        "changelog": "- Native Jellyfin 12.x build: .NET 10, built against Jellyfin 12.0 packages, targetAbi 12.0.0.0.\r\n- The Jellyfin 10.11 build is still published under the same version number. Each server installs the build that matches it, nothing to choose.\r\n\r\n**Upgrading from 10.11 to 12.x:** use the JS Injector 12 manifest (`https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/12/manifest.json`). File Transformation is optional on 12.x. Its 12.x build (3.0.3+) works, but a leftover 10.11 build stops the banner from injecting, so update or remove it.\r",
+        "targetAbi": "10.11.10.0",
+        "sourceUrl": "https://github.com/MorganKryze/JellyFlare/releases/download/v1.18.0/Jellyfin.Plugin.JellyFlare-jf10.11.zip",
+        "timestamp": "2026-11-30T21:17:37"
+      },
+      {
         "version": "1.17.0.0",
         "checksum": "48DFA86151BF1FE92F598D1D7083E936",
         "changelog": "- Fix the banner covering the top navigation on Jellyfin 12.0's new \"modern\" UI. JellyFlare now detects the layout and pushes the nav bar and content down instead of drawing over them. 10.11 and TV unchanged. (fixes #12)\r\n\r\n**Jellyfin 12.0:** you don't need the File Transformation plugin. JavaScript Injector injects the banner on its own. If you kept File Transformation from 10.11, remove it: its current build isn't 12.0-compatible and, while installed, stops the banner from injecting.\r\n\r\nThanks to @nothing2obvi for the report and for confirming the File Transformation behaviour on 12.0. ❤️",

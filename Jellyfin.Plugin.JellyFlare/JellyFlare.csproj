@@ -5,8 +5,8 @@
     <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
     <AssemblyName>Jellyfin.Plugin.JellyFlare</AssemblyName>
     <RootNamespace>Jellyfin.Plugin.JellyFlare</RootNamespace>
-    <AssemblyVersion>1.17.0.0</AssemblyVersion>
-    <FileVersion>1.17.0.0</FileVersion>
+    <AssemblyVersion>1.18.0.0</AssemblyVersion>
+    <FileVersion>1.18.0.0</FileVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Nullable>enable</Nullable>
