@@ -21,7 +21,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          dotnet-version: "9.0.x"
+          dotnet-version: "10.0.x" # builds both net9.0 (10.11) and net10.0 (12)
 
       - name: Bump version in csproj
         if: startsWith(github.ref, 'refs/tags/v')
@@ -36,43 +36,42 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release --no-restore
 
+      # One zip per Jellyfin line, same version number. "<tfm> <targetAbi> <zip suffix>".
+      # Order matters: on 12.x both entries pass the targetAbi filter and Jellyfin keeps
+      # the first one listed for equal versions, so the 12.0 build is listed first.
       - name: Package
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}.0"
+          VERSION="${GITHUB_REF_NAME#v}.0"
           TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%S)"
-
           mkdir -p dist
-          cp Jellyfin.Plugin.JellyFlare/bin/Release/net9.0/Jellyfin.Plugin.JellyFlare.dll dist/
-          cp assets/icon.png dist/
-
-          jq -n \
-            --arg id        "a6c0b0ea-4f02-4c47-b8ff-5e27e8c0d0e5" \
-            --arg ver       "$VERSION" \
-            --arg ts        "$TIMESTAMP" \
-            '{
-              Id:                     $id,
-              Name:                   "JellyFlare",
-              AutoUpdateLevel:        "Release",
-              UpdateTreshold:         "Never",
-              UpdateSourceUrl:        "https://raw.githubusercontent.com/MorganKryze/jellyflare/main/manifest.json",
-              Assemblies:             ["Jellyfin.Plugin.JellyFlare.dll"],
-              SignatureValidationLevel: "NoneRequired",
-              Version:                $ver,
-              Timestamp:              $ts,
-              TargetAbi:              "10.11.10.0",
-              Changelog:              "",
-              Disabled:               false,
-              AutoUpdate:             true,
-              HasImage:               true,
-              ImagePath:              "icon.png"
-            }' > dist/meta.json
-
-          zip -j dist/Jellyfin.Plugin.JellyFlare.zip \
-            dist/Jellyfin.Plugin.JellyFlare.dll \
-            dist/meta.json \
-            dist/icon.png
+          while read -r TFM ABI SUFFIX; do
+            STAGE="dist/${SUFFIX}"
+            mkdir -p "$STAGE"
+            cp "Jellyfin.Plugin.JellyFlare/bin/Release/${TFM}/Jellyfin.Plugin.JellyFlare.dll" assets/icon.png "$STAGE/"
+            jq -n --arg ver "$VERSION" --arg ts "$TIMESTAMP" --arg abi "$ABI" '{
+                Id:                     "a6c0b0ea-4f02-4c47-b8ff-5e27e8c0d0e5",
+                Name:                   "JellyFlare",
+                AutoUpdateLevel:        "Release",
+                UpdateTreshold:         "Never",
+                UpdateSourceUrl:        "https://raw.githubusercontent.com/MorganKryze/jellyflare/main/manifest.json",
+                Assemblies:             ["Jellyfin.Plugin.JellyFlare.dll"],
+                SignatureValidationLevel: "NoneRequired",
+                Version:                $ver,
+                Timestamp:              $ts,
+                TargetAbi:              $abi,
+                Changelog:              "",
+                Disabled:               false,
+                AutoUpdate:             true,
+                HasImage:               true,
+                ImagePath:              "icon.png"
+              }' > "$STAGE/meta.json"
+            zip -j "dist/Jellyfin.Plugin.JellyFlare-${SUFFIX}.zip" "$STAGE"/*
+            echo "$ABI Jellyfin.Plugin.JellyFlare-${SUFFIX}.zip" >> dist/builds.txt
+          done <<'BUILDS'
+          net10.0 12.0.0.0 jf12
+          net9.0 10.11.10.0 jf10.11
+          BUILDS
 
       - name: Update manifest
         if: startsWith(github.ref, 'refs/tags/v')
@@ -81,9 +80,8 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}.0"
-          CHECKSUM="$(md5sum dist/Jellyfin.Plugin.JellyFlare.zip | awk '{print toupper($1)}')"
           TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%S)"
-          SOURCE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/Jellyfin.Plugin.JellyFlare.zip"
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           # Normalise line endings to \r\n inside jq before the value touches the shell.
           CHANGELOG="$(gh release view "${TAG}" --json body -q '.body | gsub("\r"; "") | gsub("\n"; "\r\n")' 2>/dev/null || true)"
           if [ -z "$CHANGELOG" ]; then
@@ -93,19 +91,15 @@ jobs:
           git fetch origin main
           git checkout main
 
-          jq --arg ver "$VERSION" \
-             --arg chk "$CHECKSUM" \
-             --arg ts  "$TIMESTAMP" \
-             --arg url "$SOURCE_URL" \
-             --arg log "$CHANGELOG" \
-             '.[0].versions = ([{
-               version:   $ver,
-               checksum:  $chk,
-               changelog: $log,
-               targetAbi: "10.11.10.0",
-               sourceUrl: $url,
-               timestamp: $ts
-             }] + .[0].versions)' \
+          # One entry per build, in dist/builds.txt order (12.0 first).
+          ENTRIES="$(while read -r ABI ZIP; do
+            jq -n --arg ver "$VERSION" --arg ts "$TIMESTAMP" --arg log "$CHANGELOG" --arg abi "$ABI" \
+                  --arg url "${BASE_URL}/${ZIP}" \
+                  --arg chk "$(md5sum "dist/${ZIP}" | awk '{print toupper($1)}')" \
+              '{version: $ver, checksum: $chk, changelog: $log, targetAbi: $abi, sourceUrl: $url, timestamp: $ts}'
+          done < dist/builds.txt | jq -s .)"
+
+          jq --argjson new "$ENTRIES" '.[0].versions = ($new + .[0].versions)' \
              manifest.json > manifest.tmp && mv manifest.tmp manifest.json
 
           git config user.name "github-actions[bot]"
@@ -119,4 +113,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" dist/Jellyfin.Plugin.JellyFlare.zip --clobber
+          gh release upload "${GITHUB_REF_NAME}" dist/Jellyfin.Plugin.JellyFlare-*.zip --clobber

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- net9.0 = Jellyfin 10.11 build, net10.0 = Jellyfin 12 build -->
+    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
     <AssemblyName>Jellyfin.Plugin.JellyFlare</AssemblyName>
     <RootNamespace>Jellyfin.Plugin.JellyFlare</RootNamespace>
     <AssemblyVersion>1.17.0.0</AssemblyVersion>
@@ -13,15 +14,27 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Jellyfin SDK — ExcludeAssets:runtime because the server provides these at runtime -->
+    <!-- Needed for the JObject payload sent to JS Injector via reflection -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Jellyfin SDK — ExcludeAssets:runtime because the server provides these at runtime -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
     <PackageReference Include="Jellyfin.Controller" Version="10.11.10">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
     <PackageReference Include="Jellyfin.Model" Version="10.11.10">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
-    <!-- Needed for the JObject payload sent to JS Injector via reflection -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Jellyfin.Model" Version="12.0.0">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>

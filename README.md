@@ -1,6 +1,6 @@
 # JellyFlare - A Jellyfin Plugin
 
-![Jellyfin](https://img.shields.io/badge/Jellyfin-10.11.10%20%7C%2012.0-00a4dc?logo=jellyfin&logoColor=white) ![Client](https://img.shields.io/badge/compatibility-web%20clients%20only-4A90D9?logo=javascript&logoColor=white) ![Issues](https://img.shields.io/github/issues/MorganKryze/JellyFlare?logo=github&logoColor=white) ![Version](https://img.shields.io/github/v/release/MorganKryze/JellyFlare?logo=semantic-release&logoColor=white&label=version&color=AA5CC3) ![Last Commit](https://img.shields.io/github/last-commit/MorganKryze/JellyFlare/main?logo=github&logoColor=white&label=Last%20Updated&color=AA5CC3&cacheSeconds=3600) ![License](https://img.shields.io/github/license/MorganKryze/JellyFlare?logoColor=white)
+![Jellyfin](https://img.shields.io/badge/Jellyfin-10.11.10%20%7C%2012.x-00a4dc?logo=jellyfin&logoColor=white) ![Client](https://img.shields.io/badge/compatibility-web%20clients%20only-4A90D9?logo=javascript&logoColor=white) ![Issues](https://img.shields.io/github/issues/MorganKryze/JellyFlare?logo=github&logoColor=white) ![Version](https://img.shields.io/github/v/release/MorganKryze/JellyFlare?logo=semantic-release&logoColor=white&label=version&color=AA5CC3) ![Last Commit](https://img.shields.io/github/last-commit/MorganKryze/JellyFlare/main?logo=github&logoColor=white&label=Last%20Updated&color=AA5CC3&cacheSeconds=3600) ![License](https://img.shields.io/github/license/MorganKryze/JellyFlare?logoColor=white)
 
 ![Banner](./assets/banner-readme.png)
 
@@ -27,25 +27,26 @@ Put announcements where your users will actually see them: a customisable banner
 
 Install these before adding JellyFlare.
 
-1. **Jellyfin 10.11.10+ or 12.0** ([jellyfin.org](https://jellyfin.org)). Earlier versions are not supported.
+1. **Jellyfin 10.11.10+ or 12.x** ([jellyfin.org](https://jellyfin.org)). Earlier versions are not supported. Since 1.18.0, each release ships one build per Jellyfin line (.NET 9 for 10.11, .NET 10 for 12) under the same version number; your server installs the matching one automatically.
 
 2. **JavaScript Injector** (by n00bcodr) — always required; it delivers the banner script to the browser.
    Add this repository in **Dashboard → Plugins → Repositories**, then install it from the Catalog:
 
    ```plain
-   https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/10.11/manifest.json
+   Jellyfin 10.11: https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/10.11/manifest.json
+   Jellyfin 12.x:  https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/12/manifest.json
    ```
 
-3. **File Transformation** (by IAmParadox27) — **only on Jellyfin 10.11.**
-   On 10.11, JS Injector uses File Transformation to inject the script. Add this repository in **Dashboard → Plugins → Repositories**, then install it from the Catalog:
+3. **File Transformation** (by IAmParadox27) — **required on 10.11, optional on 12.x.**
+   On 10.11, JS Injector uses File Transformation to inject the script. On 12.x, JS Injector can inject on its own, and File Transformation 3.0.3+ (12.x build) works too. Add this repository in **Dashboard → Plugins → Repositories**, then install it from the Catalog:
 
    ```plain
    https://www.iamparadox.dev/jellyfin/plugins/manifest.json
    ```
 
-   > **On Jellyfin 12.0, do _not_ install File Transformation.** JS Injector injects the banner on its own there, and the current File Transformation build is not 12.0-compatible: while it is installed, it stops the banner from injecting. If you upgraded from 10.11, remove it.
+   > **Upgrading from 10.11 to 12.x:** don't keep a 10.11 build of File Transformation. An incompatible File Transformation stops the banner from injecting. Update it to its 12.x build or remove it.
 
-> **Note:** use the **10.11 manifest URLs** above (JS Injector 3.4.0 from that manifest works on both Jellyfin 10.11 and 12.0). The old 10.10 builds silently fail.
+> **Note:** the old 10.10 manifest builds silently fail.
 
 ## Installation
 
@@ -156,8 +157,8 @@ That said, I am still here. Bug reports, feature ideas, and pull requests are al
 - Restart Jellyfin after installing each plugin.
 - Verify **JavaScript Injector** shows as _Active_ (not just installed).
 - **On Jellyfin 10.11:** verify **File Transformation** is also _Active_.
-- **On Jellyfin 12.0:** make sure **File Transformation is _not_ installed**. Its current build breaks on 12.0 and, while present, blocks the banner from injecting. Remove it if you upgraded from 10.11 (JS Injector injects the banner without it).
-- Check that you used the **10.11 manifest URLs** from Prerequisites. The 10.10 builds silently fail.
+- **On Jellyfin 12.x:** if **File Transformation** is installed, make sure it is its 12.x build (3.0.3+) and _Active_. A leftover 10.11 build blocks the banner from injecting; update or remove it.
+- Check that you used the manifest URLs for your Jellyfin version from Prerequisites. The 10.10 builds silently fail.
 - Open your browser's developer console and look for errors from `banner.js`; a 404 means JellyFlare's API is unreachable, likely a missing restart.
 
 If the issue persists, [open a bug report](https://github.com/MorganKryze/JellyFlare/issues/new/choose). The template will ask for the details needed to diagnose it.
