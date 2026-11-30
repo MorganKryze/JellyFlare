@@ -860,14 +860,16 @@
             overlay.appendChild(link);
         }
 
-        if (isAdmin) {
+        // Before login nobody is known to be admin, and the overlay covers the login form:
+        // offer a way through so an admin can sign in. A disabled user's login fails anyway.
+        if (isAdmin || !hasSession()) {
             var dismissBtn = document.createElement("button");
             dismissBtn.style.cssText = [
                 "margin-top:24px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);",
                 "background:rgba(255,255,255,0.1);color:#e0e0e0;border-radius:4px;",
                 "cursor:pointer;font-size:13px;font-family:inherit;"
             ].join("");
-            dismissBtn.textContent = "\u2715 Dismiss (admin)";
+            dismissBtn.textContent = isAdmin ? "\u2715 Dismiss (admin)" : "Administrator sign-in";
             dismissBtn.addEventListener("click", function () {
                 adminDismissed = true;
                 removeMaintenanceOverlay();
@@ -957,13 +959,27 @@
     // Prefix paths with the Jellyfin base URL when one is configured (e.g. "/jellyfin").
     // Without this, hardcoded paths get a 302 to the login HTML on subpath deployments
     // and the plugin silently no-ops. Fall back to a bare path only if ApiClient hasn't
-    // bootstrapped yet (shouldn't happen — the script registers with requiresAuthentication).
+    // bootstrapped yet (the bootstrap below waits for it).
     function jfUrl(path) {
         return window.ApiClient && typeof window.ApiClient.getUrl === "function"
             ? window.ApiClient.getUrl(path)
             : "/" + path;
     }
 
+    // The script is public (so the maintenance overlay reaches the login page): it can run
+    // before ApiClient exists and before anyone is logged in. Wait for each stage instead of
+    // giving up, so the banner also starts after an in-app login, without a reload.
+    function waitFor(cond, fn) {
+        if (cond()) { fn(); return; }
+        var t = setInterval(function () { if (cond()) { clearInterval(t); fn(); } }, 300);
+    }
+    function hasApiClient() { return !!(window.ApiClient && typeof window.ApiClient.getUrl === "function"); }
+    function hasSession() {
+        return hasApiClient() && !!getToken()
+            && typeof window.ApiClient.getCurrentUserId === "function" && !!window.ApiClient.getCurrentUserId();
+    }
+
+    waitFor(hasApiClient, function () {
     // Fetch maintenance state without auth — works even on the login page.
     fetch(jfUrl("JellyFlare/maintenance"))
         .then(function (r) { return r.ok ? r.json() : null; })
@@ -971,12 +987,11 @@
         .then(function (maint) {
             MAINTENANCE = maint;
 
+            // Login page / no session yet: show the overlay if active.
+            if (!hasSession()) applyMaintenanceState();
+
+            waitFor(hasSession, function () {
             var token = getToken();
-            if (!token) {
-                // Login page / no session — show overlay if active, then stop.
-                applyMaintenanceState();
-                return;
-            }
 
             var configPromise = fetch(jfUrl("JellyFlare/config"), {
                 headers: { "Authorization": "MediaBrowser Token=\"" + token + "\"" }
@@ -1130,6 +1145,8 @@
                 };
             }
 
+            // Rebuild any pre-login overlay now that we know whether the user is admin.
+            removeMaintenanceOverlay();
             applyMaintenanceState();
             tick();
             scheduleInjectPrefsUI();
@@ -1137,5 +1154,7 @@
         .catch(function (err) {
             console.warn("[JellyFlare] init failed:", err);
         });
+            }); // waitFor(hasSession)
         });
+    }); // waitFor(hasApiClient)
 })();

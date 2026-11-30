@@ -97,7 +97,8 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 { "name",                   "JellyFlare Script" },
                 { "script",                 scriptContent },
                 { "enabled",                true },
-                { "requiresAuthentication", true },
+                // Public so the maintenance overlay also shows on the login page; banner.js waits for a session before loading the banner.
+                { "requiresAuthentication", false },
                 { "pluginId",               Id.ToString() },
                 { "pluginName",             Name },
                 { "pluginVersion",          Version?.ToString() ?? "1.0.0" }
