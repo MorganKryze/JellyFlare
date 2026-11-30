@@ -150,6 +150,13 @@ JellyFlare has reached a state I consider feature-complete for what I originally
 
 That said, I am still here. Bug reports, feature ideas, and pull requests are always welcome; [open an issue](https://github.com/MorganKryze/JellyFlare/issues/new/choose) and I will read it. Where JellyFlare goes from here will be shaped by the community as much as by me, so if there is something you want to see, please bring it.
 
+## More Jellyfin projects
+
+If JellyFlare is useful to you, have a look at my other Jellyfin projects:
+
+- **[JellyLinks](https://github.com/MorganKryze/JellyLinks)**: signed, expiring download links to your library's original files, for download managers, with quotas, revocation and an admin panel.
+- **[JellyFlare](https://github.com/MorganKryze/JellyFlare)** _(this project)_: a customisable announcement banner at the top of Jellyfin, with rotating messages, scheduling and link support.
+
 ## Troubleshooting
 
 **Banner not showing?**

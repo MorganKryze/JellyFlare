@@ -8,7 +8,10 @@ cd jellyflare
 dotnet build --configuration Release
 ```
 
-Output DLL: `Jellyfin.Plugin.JellyFlare/bin/Release/net9.0/Jellyfin.Plugin.JellyFlare.dll`
+Requires the .NET 10 SDK or newer. One build produces two DLLs:
+
+- `Jellyfin.Plugin.JellyFlare/bin/Release/net9.0/Jellyfin.Plugin.JellyFlare.dll` for Jellyfin 10.11
+- `Jellyfin.Plugin.JellyFlare/bin/Release/net10.0/Jellyfin.Plugin.JellyFlare.dll` for Jellyfin 12.x
 
 ## Local testing with Docker
 
