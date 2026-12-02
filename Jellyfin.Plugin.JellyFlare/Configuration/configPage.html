@@ -2860,14 +2860,21 @@
           function checkDependencies() {
             var REQUIRED = [
               { name: 'JavaScript Injector', match: 'javascript injector' },
-              { name: 'File Transformation', match: 'file transformation' },
+              // Only needed on 10.11: from Jellyfin 12, JS Injector injects on its own.
+              { name: 'File Transformation', match: 'file transformation', optionalFrom: 12 },
             ];
-            ApiClient.getJSON(ApiClient.getUrl('Plugins'))
-              .then(function (plugins) {
+            Promise.all([
+              ApiClient.getJSON(ApiClient.getUrl('Plugins')),
+              ApiClient.getJSON(ApiClient.getUrl('System/Info/Public')),
+            ])
+              .then(function (res) {
+                var plugins = res[0];
+                var major = parseInt(String(res[1].Version || '').split('.')[0], 10);
                 var activeNames = plugins
                   .filter(function (p) { return p.Status === 'Active'; })
                   .map(function (p) { return p.Name.toLowerCase(); });
                 var missing = REQUIRED.filter(function (r) {
+                  if (r.optionalFrom && major >= r.optionalFrom) return false;
                   return !activeNames.some(function (n) { return n.includes(r.match); });
                 }).map(function (r) { return r.name; });
                 var warn = document.getElementById('jf-dep-warning');
