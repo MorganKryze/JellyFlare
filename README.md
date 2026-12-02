@@ -99,6 +99,8 @@ Pin a banner that overrides all rotation messages, useful for outage notices or 
 
 Manage the pool of rotating messages: add, reorder, enable/disable individual entries, and set display timing. Each message has its own colour, optional URL, and schedule.
 
+**Show chance:** to avoid showing banners on every visit, set a chance (1 to 100%) for the whole rotation, and optionally per message. It is rolled once each time a user opens or reloads Jellyfin: at 20%, rotation banners appear on about 1 visit in 5. Both chances combine (rotation 50% and a message at 50% = that message on about 1 visit in 4). The permanent banner and maintenance mode are never left to chance.
+
 <details>
 <summary>Screenshot</summary>
 

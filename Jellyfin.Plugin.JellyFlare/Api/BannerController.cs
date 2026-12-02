@@ -74,6 +74,8 @@ public class BannerController : ControllerBase
         config.DisplayDuration = Math.Max(1, config.DisplayDuration);
         config.PauseDuration = Math.Max(0, config.PauseDuration);
         config.BannerHeight = Math.Clamp(config.BannerHeight, 24, 80);
+        config.RotationShowChance = Math.Clamp(config.RotationShowChance, 1, 100);
+        config.RotationMessages?.ForEach(m => m.ShowChance = Math.Clamp(m.ShowChance, 1, 100));
 
         // Normalise enum-like string fields to prevent unknown tokens being stored
         string[] validTextAlign = ["center", "left"];

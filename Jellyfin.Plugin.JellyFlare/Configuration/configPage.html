@@ -359,6 +359,27 @@
                 </label>
               </div>
 
+              <div class="inputContainer" style="max-width: 360px">
+                <label
+                  class="inputLabel inputLabelUnfocused"
+                  for="rotationShowChance"
+                >
+                  Show chance (%)
+                </label>
+                <input
+                  id="rotationShowChance"
+                  is="emby-input"
+                  type="number"
+                  min="1"
+                  max="100"
+                />
+                <div class="fieldDescription">
+                  Chance that rotation banners appear at all when a user opens
+                  Jellyfin. 100 = always, 20 = about 1 visit in 5. Each message
+                  can also have its own chance.
+                </div>
+              </div>
+
               <div class="fieldDescription" style="margin-bottom: 12px">
                 Messages shown in random rotation. Use dates to schedule
                 visibility. Rows with empty text are ignored on save.
@@ -1061,6 +1082,7 @@
             muteWarningText:
               "Banners keep you informed about important server news and notices. Muting them is for your convenience; you may miss updates from your administrator.",
             rotationShuffle: true,
+            rotationShowChance: 100,
             persistDismiss: false,
             permanentDismissible: false,
             showDismissButton: true,
@@ -1267,6 +1289,19 @@
               '      <span style="font-size:0.85em;opacity:0.7">–</span>' +
               '      <input is="emby-input" type="time" class="msg-daily-time-end" style="width:110px">' +
               '    </div>' +
+              '  </div>' +
+              '</div>'
+            );
+          }
+
+          // Rotation rows only: the permanent banner is never left to chance.
+          function getChanceDetailHtml() {
+            return (
+              '<div style="margin-top:20px">' +
+              '  <div style="font-size:0.85em;opacity:0.7;margin-bottom:4px">Show chance (%)</div>' +
+              '  <input is="emby-input" type="number" class="msg-chance" min="1" max="100" style="width:90px">' +
+              '  <div class="fieldDescription" style="margin-top:4px">' +
+              '    Chance that this message joins the rotation when a user opens Jellyfin. 100 = always.' +
               '  </div>' +
               '</div>'
             );
@@ -1852,7 +1887,8 @@
               '</div>' +
               '<div class="msg-presets jf-preset-container" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px"></div>' +
               getScheduleDetailHtml() +
-              getRoutesDetailHtml();
+              getRoutesDetailHtml() +
+              (isPerm ? '' : getChanceDetailHtml());
 
             row.appendChild(summary);
             row.appendChild(detail);
@@ -1876,6 +1912,8 @@
             populateSchedule(detail, data.schedule || null);
             detail.querySelector('.msg-routes').value =
               (data.routes && data.routes.length > 0) ? data.routes.join(', ') : '';
+            var chanceInput = detail.querySelector('.msg-chance');
+            if (chanceInput) chanceInput.value = data.showChance != null ? data.showChance : 100;
 
             syncColorPair(bgPicker, bgText);
             syncColorPair(colorPicker, colorText);
@@ -2072,6 +2110,8 @@
                 var data = collectRowData(row, false);
                 var enabledEl = row.querySelector('.msg-enabled');
                 data.enabled = enabledEl ? enabledEl.checked : true;
+                var chanceEl = row.querySelector('.msg-chance');
+                data.showChance = (chanceEl && parseInt(chanceEl.value, 10)) || 100;
                 return data;
               })
               .filter(function (m) {
@@ -2177,6 +2217,10 @@
 
             document.getElementById('rotationEnabled').checked =
               config.rotationEnabled !== false;
+            document.getElementById('rotationShowChance').value =
+              config.rotationShowChance != null
+                ? config.rotationShowChance
+                : CONFIG_DEFAULTS.rotationShowChance;
 
             var list = document.getElementById('messageList');
             list.innerHTML = '';
@@ -2369,6 +2413,8 @@
                 });
                 document.getElementById('rotationEnabled').checked =
                   CONFIG_DEFAULTS.rotationEnabled;
+                document.getElementById('rotationShowChance').value =
+                  CONFIG_DEFAULTS.rotationShowChance;
                 var msgList = document.getElementById('messageList');
                 msgList.innerHTML = '';
                 DEFAULT_ROTATION_MESSAGES.forEach(function (msg) {
@@ -2391,6 +2437,8 @@
                 // Rotation tab
                 document.getElementById('rotationEnabled').checked =
                   CONFIG_DEFAULTS.rotationEnabled;
+                document.getElementById('rotationShowChance').value =
+                  CONFIG_DEFAULTS.rotationShowChance;
                 var msgList = document.getElementById('messageList');
                 msgList.innerHTML = '';
                 DEFAULT_ROTATION_MESSAGES.forEach(function (msg) {
@@ -2598,6 +2646,11 @@
                   ).checked,
                   rotationEnabled:
                     document.getElementById('rotationEnabled').checked,
+                  rotationShowChance:
+                    parseInt(
+                      document.getElementById('rotationShowChance').value,
+                      10
+                    ) || 100,
                   colorPresets: collectPresets(),
                   permanentOverride: {
                     enabled:

@@ -108,6 +108,11 @@ public class BannerMessage
     [JsonPropertyName("enabled")]
     public bool Enabled { get; set; } = true;
 
+    /// <summary>Gets or sets the chance, in percent (1-100), that this message joins the rotation
+    /// on a page load. Rolled once per page load in the browser. Defaults to 100 (always).</summary>
+    [JsonPropertyName("showChance")]
+    public int ShowChance { get; set; } = 100;
+
     /// <summary>Gets or sets the label of the last preset applied to this message (null if unset or preset deleted).</summary>
     [JsonPropertyName("presetLabel")]
     public string? PresetLabel { get; set; }
@@ -247,6 +252,7 @@ public class PluginConfiguration : BasePluginConfiguration
         ShowInDashboard = false;
         PermanentOverride = new PermanentOverride();
         RotationEnabled = true;
+        RotationShowChance = 100;
         RotationMessages = new List<BannerMessage>();
         // Empty list — XmlSerializer appends to non-null collections, so defaults
         // must NOT live here. The config page JS handles the first-run fallback.
@@ -305,6 +311,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets whether rotation messages are enabled.</summary>
     [JsonPropertyName("rotationEnabled")]
     public bool RotationEnabled { get; set; }
+
+    /// <summary>Gets or sets the chance, in percent (1-100), that rotation banners show at all
+    /// on a page load. Rolled once per page load in the browser. Defaults to 100 (always).</summary>
+    [JsonPropertyName("rotationShowChance")]
+    public int RotationShowChance { get; set; }
 
     /// <summary>Gets or sets the messages shown in random rotation.</summary>
     [JsonPropertyName("rotationMessages")]

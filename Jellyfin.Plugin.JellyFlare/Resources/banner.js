@@ -29,6 +29,10 @@
     var permanentDismissed = false;
     var PERM_DISMISS_KEY = "__permanent__";
     var shuffledQueue = [];
+    // Show chance (#15): rolled once per page load, so in-app navigation never re-rolls.
+    // Compared against the live config, so a changed percentage applies without a reload.
+    var ROTATION_ROLL = Math.random() * 100;
+    var messageRolls = new Map(); // message text → roll
     var currentMessage = null;
     var isPermanent = false;
     var isInPause = false;
@@ -165,10 +169,18 @@
         return true;
     }
 
+    function chance(v) { return v == null ? 100 : v; }
+    function rotationRolled() { return ROTATION_ROLL < chance(CONFIG.rotationShowChance); }
+    function messageRolled(m) {
+        if (chance(m.showChance) >= 100) return true;
+        if (!messageRolls.has(m.text)) messageRolls.set(m.text, Math.random() * 100);
+        return messageRolls.get(m.text) < m.showChance;
+    }
+
     // --- Queue builder (shuffle or sequential based on config) ---
     function buildQueue() {
         var eligible = CONFIG.rotationMessages.filter(function (m) {
-            return m.text && m.enabled !== false && isInSchedule(m) && matchesCurrentRoute(m.routes) && !dismissedMessages.has(m.text);
+            return m.text && m.enabled !== false && messageRolled(m) && isInSchedule(m) && matchesCurrentRoute(m.routes) && !dismissedMessages.has(m.text);
         });
         if (CONFIG.rotationShuffle !== false) {
             // Fisher-Yates shuffle
@@ -916,7 +928,7 @@
             }
         }
 
-        if (dismissAll || CONFIG.rotationEnabled === false
+        if (dismissAll || CONFIG.rotationEnabled === false || !rotationRolled()
                 || (CONFIG.allowUserMute !== false && muteRotation)) { hideBanner(); return; }
 
         // Currently showing a message → go to pause
