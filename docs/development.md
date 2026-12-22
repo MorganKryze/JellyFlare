@@ -45,6 +45,20 @@ make update   # build → copy DLL → restart container → tail logs
 | `logs`    | Tail Jellyfin container logs                                  |
 | `clean`   | Remove `bin/`, `obj/`, and `docker/config/`                   |
 | `bump`    | Bump version locally: `make bump V=1.2.0`                     |
+| `e2e`     | End-to-end tests of the working tree (see below)              |
+| `e2e-published` | Same tests against the published catalogue              |
+
+## End-to-end tests
+
+`make e2e` checks what users would actually get, on throwaway containers:
+
+1. Packages the working tree with the release workflow's own steps (`tests/e2e/package-local.sh`, run in the .NET 10 SDK image), as version 99.0.0 so it wins over published releases.
+2. For each image in `E2E_IMAGES` (default: production 12.4 and 10.11.11), `tests/e2e/run.sh` starts a fresh Jellyfin, runs the setup wizard, installs JS Injector and JellyFlare from the catalogues the way the dashboard does, then runs:
+   - `api.sh`: every REST endpoint, permissions, validation and clamping, maintenance on/off;
+   - `browser.js` (Playwright): banner placement, reload, no blink while browsing, page filter, dashboard hiding, maintenance overlay and admin sign-in, show chance, admin page save.
+3. Removes the container. Logs and screenshots stay in the printed folder.
+
+Needs Docker, Node, Ruby (ships with macOS) and Python 3. One image takes about 6 minutes. Run before every release; `make e2e-published` after it. Other images: `make e2e E2E_IMAGES="jellyfin/jellyfin:12.4"`; keep a container for debugging with `KEEP=1 tests/e2e/run.sh <image> .e2e/dist`.
 
 ## Releasing a new version
 

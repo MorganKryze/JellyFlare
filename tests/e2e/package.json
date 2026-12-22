@@ -1,0 +1,8 @@
+{
+  "name": "jellyflare-e2e",
+  "private": true,
+  "description": "End-to-end checks against throwaway Jellyfin containers (see run.sh)",
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

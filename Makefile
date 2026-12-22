@@ -1,4 +1,4 @@
-.PHONY: build deploy update up down restart logs setup clean bump \
+.PHONY: build deploy update up down restart logs setup clean bump e2e e2e-published \
         _jsinjector _filetransform _meta
 
 # Dev loop targets Jellyfin 12.4 (docker/compose.yml). 10.11 checks: docker/compose.v10.yml.
@@ -77,6 +77,19 @@ _meta:
 	      targetAbi:.versions[0].targetAbi,timestamp:.versions[0].timestamp, \
 	      version:.versions[0].version,status:"Active",autoUpdate:true,assemblies:[]}' \
 		manifest.json > $(PLUGIN_DIR)/meta.json
+
+# ── end-to-end tests ───────────────────────────────────────────────────────────
+# Throwaway containers, install from a catalogue like the dashboard, API + browser checks.
+E2E_IMAGES ?= lscr.io/linuxserver/jellyfin:12.4ubu2604-ls65 lscr.io/linuxserver/jellyfin:10.11.11
+
+## test the working tree (packaged with the release workflow's own steps)
+e2e:
+	tests/e2e/package-local.sh .e2e/dist
+	@fail=0; for img in $(E2E_IMAGES); do tests/e2e/run.sh $$img .e2e/dist || fail=1; done; exit $$fail
+
+## test what is published (GitHub catalogue)
+e2e-published:
+	@fail=0; for img in $(E2E_IMAGES); do tests/e2e/run.sh $$img || fail=1; done; exit $$fail
 
 # ── version bump ───────────────────────────────────────────────────────────────
 
