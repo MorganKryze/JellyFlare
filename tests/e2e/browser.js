@@ -71,6 +71,14 @@ async function navigation(b, bob) {
   const seq = [await bannerShown(p)];
   for (const h of ['#/search', '#/home', '#/search']) { await go(p, h); seq.push(await bannerShown(p)); }
   ok('page filter follows navigation', seq.join() === 'false,true,false,true', `home,search,home,search = ${seq}`);
+  await p.context().close();
+
+  // A permanent entry scoped to a page must take over as soon as the user gets there.
+  await setCfg({ rotationMessages: [msg('Rotation everywhere')], permanentOverride: { enabled: true, activeIndex: 0, entries: [{ text: 'Permanent on search', bg: '#2e7d32', color: '#ffffff', schedule: { type: 'always' }, routes: ['*search*'] }] } });
+  p = await newPage(b, { storageState: bob }); await p.goto(`${J}/web/#/home`); await loggedIn(p); await p.waitForTimeout(2500);
+  const text = () => p.evaluate(() => document.body.classList.contains('jf-banner-active') ? document.getElementById('jf-banner-text').textContent : '');
+  const texts = [await text()]; await go(p, '#/search'); texts.push(await text()); await go(p, '#/home'); texts.push(await text());
+  ok('scoped permanent banner takes over at once', texts.join(' | ') === 'Rotation everywhere | Permanent on search | Rotation everywhere', texts.join(' | '));
   await p.context().close(); await setCfg({});
 }
 

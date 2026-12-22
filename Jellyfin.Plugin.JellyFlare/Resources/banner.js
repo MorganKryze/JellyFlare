@@ -24,6 +24,9 @@
     var BANNER_H_MOBILE = 42;
     var TRANSITION_MS = 300; // kept in sync with transitionSpeed after config load
     var rotationTimer = null;
+    // Pending "hide after fade-out". Showing a new message cancels it, otherwise a fade
+    // started for the previous message would hide the new one.
+    var fadeTimer = null;
     var dismissedMessages = new Set();
     var dismissAll = false;
     var permanentDismissed = false;
@@ -666,12 +669,12 @@
 
     function fadeOutThenHide() {
         banner.classList.remove("visible");
-        setTimeout(hideBanner, TRANSITION_MS);
+        fadeTimer = setTimeout(hideBanner, TRANSITION_MS);
     }
 
     function fadeOutThenNext() {
         banner.classList.remove("visible");
-        setTimeout(function () {
+        fadeTimer = setTimeout(function () {
             hideBanner();
             clearTimeout(rotationTimer);
             // Go to pause phase, not next message
@@ -683,6 +686,7 @@
 
     function showBanner(msg, permanent) {
         if (!msg || !msg.text) { hideBanner(); return; }
+        clearTimeout(fadeTimer);
         if (!banner.isConnected) { document.body.prepend(banner); }
         currentMessage = msg;
         isPermanent = !!permanent;
@@ -904,20 +908,24 @@
         }
     }
 
+    // The permanent override entry to show on the current page, or null.
+    function eligiblePermanent() {
+        var po = CONFIG.permanentOverride;
+        if (!po || po.enabled === false || po.activeIndex < 0 || permanentDismissed
+                || (CONFIG.allowUserMute !== false && mutePermanent)) return null;
+        var entry = po.entries && po.entries[po.activeIndex];
+        return entry && entry.text && isInSchedule(entry) && matchesCurrentRoute(entry.routes) ? entry : null;
+    }
+
     // --- Main loop ---
     function tick() {
         if (CONFIG.showInDashboard === false && isAdminPage()) { hideBanner(); return; }
 
-        // Permanent override
-        var po = CONFIG.permanentOverride;
-        if (po && po.enabled !== false && po.activeIndex >= 0 && !permanentDismissed
-                && !(CONFIG.allowUserMute !== false && mutePermanent)) {
-            var entry = po.entries && po.entries[po.activeIndex];
-            if (entry && entry.text && isInSchedule(entry) && matchesCurrentRoute(entry.routes)) {
-                showBanner(entry, true);
-                rotationTimer = setTimeout(tick, CONFIG.displayDuration * 1000);
-                return;
-            }
+        var entry = eligiblePermanent();
+        if (entry) {
+            showBanner(entry, true);
+            rotationTimer = setTimeout(tick, CONFIG.displayDuration * 1000);
+            return;
         }
 
         if (dismissAll || CONFIG.rotationEnabled === false || !rotationRolled()
@@ -926,7 +934,7 @@
         // Currently showing a message → go to pause
         if (!isInPause && currentMessage) {
             banner.classList.remove("visible");
-            setTimeout(hideBanner, TRANSITION_MS);
+            fadeTimer = setTimeout(hideBanner, TRANSITION_MS);
             isInPause = true;
             if (CONFIG.pauseDuration > 0) {
                 rotationTimer = setTimeout(tick, CONFIG.pauseDuration * 1000);
@@ -1073,7 +1081,8 @@
                 if (CONFIG.showInDashboard === false && isAdminPage()) {
                     clearTimeout(rotationTimer); isInPause = false; hideBanner(); return;
                 }
-                if (!configChanged) {
+                // A permanent entry that becomes eligible on this page takes over at once.
+                if (!configChanged && (isPermanent || !eligiblePermanent())) {
                     if (currentMessage && isInSchedule(currentMessage) && matchesCurrentRoute(currentMessage.routes)) return;
                     if (isInPause) return; // between two messages: the pending tick picks the next one
                 }
@@ -1150,6 +1159,7 @@
                         var box = document.getElementById(boxId);
                         if (box) box.checked = msg.value;
                     }
+                    clearTimeout(rotationTimer); // a second loop would otherwise keep running
                     tick();
                 };
             }
