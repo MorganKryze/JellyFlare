@@ -142,14 +142,6 @@
         return false;
     }
 
-    function anyRoutesConfigured() {
-        if (!CONFIG) return false;
-        if ((CONFIG.rotationMessages || []).some(function (m) { return m.routes && m.routes.length; })) return true;
-        var po = CONFIG.permanentOverride;
-        if (po && (po.entries || []).some(function (e) { return e.routes && e.routes.length; })) return true;
-        return false;
-    }
-
     function routeGlobMatch(pattern, value) {
         var lp = pattern.toLowerCase();
         var lv = value.toLowerCase();
@@ -1074,10 +1066,24 @@
             // All three sources are needed. The debounce collapses any burst of
             // concurrent events into a single evaluation, preventing flash cycles.
             var navTimer = null;
+            // Navigating must not advance the rotation (that faded the message out for a whole
+            // pauseDuration on every click): keep the current message while it is still allowed
+            // on the new page, otherwise move on at once, without the pause.
+            function onRouteChange(configChanged) {
+                if (CONFIG.showInDashboard === false && isAdminPage()) {
+                    clearTimeout(rotationTimer); isInPause = false; hideBanner(); return;
+                }
+                if (!configChanged) {
+                    if (currentMessage && isInSchedule(currentMessage) && matchesCurrentRoute(currentMessage.routes)) return;
+                    if (isInPause) return; // between two messages: the pending tick picks the next one
+                }
+                clearTimeout(rotationTimer);
+                if (currentMessage) hideBanner();
+                isInPause = false;
+                tick();
+            }
             function onNavigate() {
                 clearTimeout(navTimer);
-                // Prevent a stale tick() from firing during the debounce window.
-                if (CONFIG && (CONFIG.showInDashboard === false || anyRoutesConfigured())) clearTimeout(rotationTimer);
                 navTimer = setTimeout(function () {
                     scheduleInjectPrefsUI();
                     // Re-apply padding to the newly mounted .page after SPA navigation.
@@ -1098,27 +1104,18 @@
                         })
                             .then(function (r) { return r.ok ? r.json() : null; })
                             .then(function (fresh) {
-                                if (!fresh) return;
-                                if ((fresh.lastModified || 0) !== CONFIG_LAST_MODIFIED) {
+                                var changed = !!fresh && (fresh.lastModified || 0) !== CONFIG_LAST_MODIFIED;
+                                if (changed) {
                                     CONFIG = fresh;
                                     CONFIG_LAST_MODIFIED = fresh.lastModified || 0;
                                     shuffledQueue = []; // invalidate stale queue
                                 }
-                                if (CONFIG.showInDashboard === false || anyRoutesConfigured()) {
-                                    clearTimeout(rotationTimer);
-                                    if (CONFIG.showInDashboard === false && isAdminPage()) { hideBanner(); } else { tick(); }
-                                }
+                                onRouteChange(changed);
                             })
-                            .catch(function () {
-                                // Network error — fall back to existing config
-                                if (CONFIG.showInDashboard === false || anyRoutesConfigured()) {
-                                    clearTimeout(rotationTimer);
-                                    if (CONFIG.showInDashboard === false && isAdminPage()) { hideBanner(); } else { tick(); }
-                                }
-                            });
-                    } else if (CONFIG.showInDashboard === false || anyRoutesConfigured()) {
-                        clearTimeout(rotationTimer);
-                        if (CONFIG.showInDashboard === false && isAdminPage()) { hideBanner(); } else { tick(); }
+                            // Network error — fall back to existing config
+                            .catch(function () { onRouteChange(false); });
+                    } else {
+                        onRouteChange(false);
                     }
                 }, NAV_DEBOUNCE);
             }
