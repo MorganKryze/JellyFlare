@@ -92,6 +92,38 @@ async function adminPageHidesBanner(b) {
   await p.context().close();
 }
 
+async function userMute(b, bob) {
+  console.log('== user mute (Display preferences)');
+  const p = await newPage(b, { storageState: bob }); await p.goto(`${J}/web/#/mypreferencesmenu`); await loggedIn(p); await p.waitForTimeout(2000);
+  await p.locator('a[href*="mypreferencesdisplay"]').first().click();
+  const present = await p.waitForSelector('#jf-mute-rotation', { state: 'attached', timeout: 15000 }).then(() => true).catch(() => false);
+  ok('mute section injected', present);
+  if (!present) { await p.context().close(); return; }
+  await p.waitForTimeout(1500);
+  const place = await p.evaluate(() => {
+    const sec = document.getElementById('jf-mute-rotation').closest('.verticalSection');
+    const save = [...sec.parentElement.querySelectorAll('button[type="submit"], .btnSave, .button-submit')][0];
+    return { first: sec.parentElement.firstElementChild === sec, saveAfter: !!save && !!(sec.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING) };
+  });
+  ok('mute section sits above Save, not at the top', !place.first && place.saveAfter, JSON.stringify(place));
+  await shot(p, 'user-mute');
+  // ponytail: input.click() fires the same change event as a user click. Playwright's own click
+  // is unreliable here: 10.11's emby-checkbox input is 1x1 and the page scrolls inside a fixed
+  // container, so it can wait forever for "visible" (clicking box, text or label by hand works).
+  const setMute = async v => { if ((await p.isChecked('#jf-mute-rotation')) !== v) await p.evaluate(() => document.getElementById('jf-mute-rotation').click()); await p.waitForTimeout(1500); };
+  await setMute(true);
+  await p.evaluate(() => { location.hash = '#/home'; }); await p.waitForTimeout(2500);
+  const mutedShown = await bannerShown(p);
+  await p.goto(`${J}/web/#/mypreferencesmenu`); await p.waitForTimeout(2000);
+  await p.locator('a[href*="mypreferencesdisplay"]').first().click();
+  await p.waitForSelector('#jf-mute-rotation', { state: 'attached', timeout: 15000 });
+  const persisted = await p.isChecked('#jf-mute-rotation');
+  await setMute(false);
+  await p.evaluate(() => { location.hash = '#/home'; }); await p.waitForTimeout(2500);
+  ok('muting rotation hides it, unmuting brings it back', !mutedShown && persisted && await bannerShown(p), `muted shown: ${mutedShown}, persisted: ${persisted}`);
+  await p.context().close();
+}
+
 async function maintenanceOverlay(b) {
   console.log('== maintenance overlay');
   await maintenance(true);
@@ -164,18 +196,28 @@ async function adminPage(b) {
   await p.context().close(); await setCfg({});
 }
 
+// Start from a known state even after an interrupted run: bob has nothing muted.
+async function unmuteBob() {
+  const bob = await (await fetch(J + '/Users/AuthenticateByName', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: AUTH }, body: JSON.stringify({ Username: 'bob', Pw: 'bob123' }) })).json();
+  await fetch(`${J}/DisplayPreferences/jellyflare?userId=${bob.User.Id}&client=jellyflare`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: AUTH + `, Token="${bob.AccessToken}"` },
+    body: JSON.stringify({ Id: 'jellyflare', Client: 'jellyflare', CustomPrefs: { muteRotation: '0', mutePermanent: '0' } }) });
+}
+
 (async () => {
   TOK = (await req('POST', '/Users/AuthenticateByName', { Username: 'admin', Pw: 'admin123' })).AccessToken;
   await setCfg({});
+  await unmuteBob();
   const b = await chromium.launch();
   try {
     const bob = await bannerAndLayout(b);
     await navigation(b, bob);
     await adminPageHidesBanner(b);
+    await userMute(b, bob);
     await maintenanceOverlay(b);
     await showChance(b, bob);
     await adminPage(b);
-  } catch (e) { ok('browser suite ran to the end', false, e.message.split('\n')[0]); }
+  } catch (e) { ok('browser suite ran to the end', false, e.message.split('\n').slice(0, 6).join(' / ')); }
   await b.close();
   console.log(`== browser: ${PASS} passed, ${FAIL} failed`);
   process.exit(FAIL);

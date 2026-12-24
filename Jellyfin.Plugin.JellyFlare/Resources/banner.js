@@ -62,6 +62,7 @@
     var mutePermanent = false;
     var _displayPrefs = null; // cached DisplayPreferences object for write-back
     var _prefsInjectTries = 0;
+    var PREFS_INJECT_TRIES = 25; // × 200 ms: how long to wait for the Display page to render
     var CONFIG_LAST_MODIFIED = 0; // tracks the lastModified stamp of the loaded config
 
     var MAINTENANCE = null;
@@ -303,6 +304,10 @@
         var page = document.querySelector(".page:not(.hide) form")
                 || document.querySelector(".page:not(.hide)");
         if (!page) return false;
+        // Jellyfin 12 renders the Display page with React after the route changes: wait for its
+        // Save button, otherwise the section lands above everything in the still-empty form.
+        var saveBtn = page.querySelector('button[type="submit"], .btnSave, .button-submit');
+        if (!saveBtn && _prefsInjectTries < PREFS_INJECT_TRIES) return false;
         var section = document.createElement("div");
         section.id = PREFS_SECTION_ID;
         section.className = "verticalSection";
@@ -319,14 +324,15 @@
         section.appendChild(buildMuteWarning());
         section.appendChild(buildMuteCheckbox("jf-mute-rotation", "Mute rotating messages", muteRotation, "rotation"));
         section.appendChild(buildMuteCheckbox("jf-mute-permanent", "Mute permanent banner", mutePermanent, "permanent"));
-        // Insert above the Save button rather than at the very bottom of the page.
-        var saveBtn = page.querySelector('button[type="submit"], .btnSave, .button-submit');
+        // Insert just above the Save button's own block: climb only through wrappers that hold
+        // nothing but the button. (Jellyfin 12 wraps the whole page in one MuiStack, so climbing
+        // to the form's direct child put the section above everything.)
         var anchor = saveBtn;
-        while (anchor && anchor.parentNode && anchor.parentNode !== page) {
+        while (anchor && anchor.parentNode !== page && anchor.parentNode.children.length === 1) {
             anchor = anchor.parentNode;
         }
-        if (anchor && anchor.parentNode === page) {
-            page.insertBefore(section, anchor);
+        if (anchor) {
+            anchor.parentNode.insertBefore(section, anchor);
         } else {
             page.appendChild(section);
         }
@@ -344,7 +350,7 @@
         var hash = window.location.hash.replace(/^#!?\/?/, "").split("?")[0].toLowerCase();
         if (hash.indexOf(DISPLAY_PREFS_ROUTE) === -1) return; // not on Display settings
         if (maybeInjectPrefsUI()) return;
-        if (_prefsInjectTries++ < 10) setTimeout(tryInjectPrefsUI, 200);
+        if (_prefsInjectTries++ < PREFS_INJECT_TRIES) setTimeout(tryInjectPrefsUI, 200);
     }
 
     // --- CSS (uses CSS custom properties for config-driven values) ---
