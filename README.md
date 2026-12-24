@@ -119,12 +119,12 @@ Control visibility (optionally show on admin pages, off by default), appearance 
 
 </details>
 
-### 🛠️ Maintenance tab _(new)_
+### 🛠️ Maintenance tab
 
 Put the server into maintenance mode with one click: all non-admin users are disabled at the
 API level and see a full-screen overlay (on every page, including the login screen). Set a
 custom message and an optional link to an external status page. Admins can dismiss the overlay
-to keep working. Deactivating re-enables only the users who were active before maintenance
+to keep working, and sign in from the login page through its **Administrator sign-in** button. Deactivating re-enables only the users who were active before maintenance
 started. Use the Automation section to schedule a maintenance window (activate and optionally
 deactivate at a set time) or trigger a server restart automatically.
 

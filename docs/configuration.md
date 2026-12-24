@@ -17,6 +17,7 @@ Select the active entry with its radio button; use the enable toggle to pause wi
 | Background colour | CSS colour value, e.g. `#2e7d32`                                |
 | Text colour       | CSS colour value, e.g. `#fff`                                   |
 | Schedule          | When to show this entry; see [schedule types](#schedules) below |
+| Page filter       | Optional comma-separated page patterns (`*` wildcard, e.g. `home*`, `*details*`); empty = every page. Re-checked on each page change |
 
 Each row is collapsed by default; click the row body (not the radio) to expand and edit.
 Rows with empty text are ignored on save.
@@ -28,6 +29,7 @@ Entries can be reordered by dragging the ⠿ grip on the left of each row, usefu
 | Field             | Description                                                           |
 | ----------------- | --------------------------------------------------------------------- |
 | Enable            | Toggle all rotation banners on/off                                    |
+| Show chance (%)   | Chance (1–100) that rotation banners appear at all when a user opens or reloads Jellyfin; 100 = always |
 | Shuffle           | Show messages in random order (on by default); uncheck for sequential |
 | Text              | Message to display                                                    |
 | URL               | Optional link; clicking the banner opens this URL in a new tab        |
@@ -35,6 +37,10 @@ Entries can be reordered by dragging the ⠿ grip on the left of each row, usefu
 | Background colour | CSS colour value, e.g. `#1976d2`                                      |
 | Text colour       | CSS colour value, e.g. `#fff`                                         |
 | Schedule          | When to show this message; see [schedule types](#schedules) below     |
+| Page filter       | Optional comma-separated page patterns (`*` wildcard, e.g. `home*`, `*details*`); empty = every page. Re-checked on each page change |
+| Show chance (%)   | Per message: chance (1–100) that it joins the rotation on a visit; combines with the rotation-wide chance |
+
+The chances are rolled once per visit (opening or reloading Jellyfin), never on page changes inside Jellyfin, so a banner doesn't pop in or out while someone browses.
 
 Each message row has its own enable checkbox; uncheck to pause a single message without removing it.
 Messages that are disabled or outside their schedule are silently skipped.
@@ -143,7 +149,7 @@ The restore icon next to **Presets** resets the list to the 8 built-in defaults.
 
 Both buttons require confirmation before applying. Changes only take effect after clicking **Save**.
 
-## Maintenance tab _(new)_
+## Maintenance tab
 
 Put the server into maintenance mode: all non-admin users are disabled at the Jellyfin API
 level and see a full-screen overlay on every page (including the login screen).
@@ -159,8 +165,10 @@ level and see a full-screen overlay on every page (including the login screen).
 Users that were already disabled before activation are left unchanged.
 
 Admins see a "Dismiss (admin)" button in the overlay so they can continue working without
-deactivating maintenance. Non-admin users and unauthenticated visitors (login page) see the
-overlay without a dismiss option.
+deactivating maintenance. On the login page nobody is signed in yet, so the overlay offers an
+**Administrator sign-in** button that reveals the login form; non-admin accounts are disabled
+during maintenance, so their login is refused anyway. Signed-in non-admin users see the overlay
+without a dismiss option.
 
 ### Automation
 
